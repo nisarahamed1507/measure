@@ -2,342 +2,500 @@
     <div class="position-relative cos-bg-dark">
         <header><Header :navTitle="'Measurement'"></Header></header>
         <div class="content">
+            <!-- Manual AR Button as fallback -->
+            <button 
+                v-if="!isInAR && arSupported" 
+                @click="enterAR" 
+                class="btn btn-primary position-fixed start-ar-btn"
+                style="bottom: 20px; left: 50%; transform: translateX(-50%); z-index: 9999;">
+                Enter AR Mode 🥽
+            </button>
+            
+            <div v-if="!arSupported" class="alert alert-warning position-fixed" style="bottom: 20px; left: 50%; transform: translateX(-50%); z-index: 9999; width: 90%;">
+                WebXR AR is not supported on this device/browser. Please use Chrome on Android with ARCore installed.
+            </div>
+
             <div class="p-4 position-absolute cos-color-light">
-                <h5 class="text-left">Before Starting</h5>
-                <p class="text-left">1. Click the AR button at the bottom of the page</p>
-                <p class="text-left">2. Waiting until there is a reticle on screen</p>
-                <p class="text-left">3. Tap on the screen to start / stop measurement</p>
-                <p class="text-left">4. The size will appears in the upper left corner of the screen, in the order of length, width, and height</p>
+                <h5 class="text-start">Before Starting</h5>
+                <p class="text-start">1. Click the AR button at the bottom of the page</p>
+                <p class="text-start">2. Waiting until there is a reticle on screen</p>
+                <p class="text-start">3. Tap on the screen to start / stop measurement</p>
+                <p class="text-start">4. The size will appears in the upper left corner of the screen, in the order of length, width, and height</p>
                 <hr/>
-                <p class="text-left cos-color-danger">This function is under the support of <strong>Google Play Services for AR</strong>, you may need to install first.</p>
-                <p class="text-left cos-color-danger">If there is no AR button downside, your phone may not support this function.</p>
+                <p class="text-start cos-color-danger">This function is under the support of <strong>Google Play Services for AR</strong>, you may need to install first.</p>
+                <p class="text-start cos-color-danger">If there is no AR button downside, your phone may not support this function.</p>
             </div>
 
             <!-- overlay infomation and button -->
             <div id="info-overlay">
-                <b-list-group id="info-card" class="float-right mr-5">
-                    <b-list-group-item class="d-flex justify-content-between align-items-center">
+                <ul id="info-card" class="list-group float-end me-5">
+                    <li class="list-group-item d-flex justify-content-between align-items-center">
                         <strong>Sizer Measurement</strong>
-                    </b-list-group-item>
+                    </li>
 
-                    <b-list-group-item class="d-flex justify-content-between align-items-center">
-                        length<b-badge variant="primary" pill>{{m.length}}cm</b-badge>
-                    </b-list-group-item>
+                    <li class="list-group-item d-flex justify-content-between align-items-center">
+                        length<span class="badge bg-primary rounded-pill">{{m.length}}cm</span>
+                    </li>
 
-                    <b-list-group-item class="d-flex justify-content-between align-items-center">
-                        width<b-badge variant="primary" pill>{{m.width}}cm</b-badge>
-                    </b-list-group-item>
+                    <li class="list-group-item d-flex justify-content-between align-items-center">
+                        width<span class="badge bg-primary rounded-pill">{{m.width}}cm</span>
+                    </li>
 
-                    <b-list-group-item class="d-flex justify-content-between align-items-center">
-                        height<b-badge variant="primary" pill>{{m.height}}cm</b-badge>
-                    </b-list-group-item>
+                    <li class="list-group-item d-flex justify-content-between align-items-center">
+                        height<span class="badge bg-primary rounded-pill">{{m.height}}cm</span>
+                    </li>
 
-                    <b-list-group-item class="d-flex align-items-center">
-                        <!-- <b-button variant="secondary" block size="sm" @click="saveHistory()">Save</b-button> -->
-                        <b-overlay :show="loading" rounded opacity="0.6" spinner-small spinner-variant="secondary" class="d-inline-block w-100">
-                            <b-button :disabled="loading" variant="secondary" block size="sm" class="cos-bg-lightblue cos-color-gray border-0 w-100" @click="saveHistory()">Save</b-button>
-                        </b-overlay>
-                    </b-list-group-item>
+                    <li class="list-group-item d-flex align-items-center">
+                        <div class="position-relative d-inline-block w-100">
+                            <button :disabled="loading" class="btn btn-secondary btn-sm cos-bg-lightblue cos-color-gray border-0 w-100" @click="saveHistory()">Save</button>
+                            <div v-if="loading" class="spinner-border spinner-border-sm position-absolute top-50 start-50 translate-middle" role="status">
+                                <span class="visually-hidden">Loading...</span>
+                            </div>
+                        </div>
+                    </li>
 
-                </b-list-group>
+                </ul>
 
-                <div class="plain-message position-absolute my-5 py-5 text-light text-left d-flex flex-row">
-                    <b-overlay :show="!hasPlain" rounded opacity="0.6" spinner-small spinner-variant="light" class="mr-3 mb-1"></b-overlay>
-                    <svg v-show="hasPlain" class="mr-1 mt-1" t="1606139382881" viewBox="0 0 1024 1024" version="1.1" xmlns="http://www.w3.org/2000/svg" p-id="3017" width="16" height="16"><path d="M502.690909 502.690909m-502.690909 0a502.690909 502.690909 0 1 0 1005.381818 0 502.690909 502.690909 0 1 0-1005.381818 0Z" fill="#65CB7A" p-id="3018"></path><path d="M837.818182 279.272727c-27.927273-27.927273-68.266667-27.927273-96.19394 0L406.49697 617.50303l-142.739394-145.842424c-27.927273-24.824242-71.369697-24.824242-96.19394 3.10303-24.824242 24.824242-24.824242 68.266667 0 93.090909l189.284849 192.387879c27.927273 27.927273 68.266667 27.927273 96.193939 0L837.818182 375.466667c24.824242-24.824242 24.824242-68.266667 0-96.19394z" fill="#FFFFFF" p-id="3019"></path></svg>
+                <div class="plain-message position-absolute my-5 py-5 text-light text-start d-flex flex-row">
+                    <div v-if="!hasPlain" class="spinner-border spinner-border-sm text-light me-3 mb-1" role="status">
+                        <span class="visually-hidden">Loading...</span>
+                    </div>
+                    <svg v-show="hasPlain" class="me-1 mt-1" t="1606139382881" viewBox="0 0 1024 1024" version="1.1" xmlns="http://www.w3.org/2000/svg" p-id="3017" width="16" height="16"><path d="M502.690909 502.690909m-502.690909 0a502.690909 502.690909 0 1 0 1005.381818 0 502.690909 502.690909 0 1 0-1005.381818 0Z" fill="#65CB7A" p-id="3018"></path><path d="M837.818182 279.272727c-27.927273-27.927273-68.266667-27.927273-96.19394 0L406.49697 617.50303l-142.739394-145.842424c-27.927273-24.824242-71.369697-24.824242-96.19394 3.10303-24.824242 24.824242-24.824242 68.266667 0 93.090909l189.284849 192.387879c27.927273 27.927273 68.266667 27.927273 96.193939 0L837.818182 375.466667c24.824242-24.824242 24.824242-68.266667 0-96.19394z" fill="#FFFFFF" p-id="3019"></path></svg>
                     {{message}}
                 </div>
 
-                <b-button variant="danger" class="position-absolute my-4 mx-2 px-3 py-2" id="exit-scene">Exit</b-button>
+                <button class="btn btn-danger position-absolute my-4 mx-2 px-3 py-2" id="exit-scene">Exit</button>
             </div>
 
             <!-- camera scene -->
-            <a-scene webxr="requiredFeatures: hit-test, local-floor; optionalFeatures: dom-overlay; overlayElement: #info-overlay" vr-mode-ui="enterVRButton: #enterVRButton;" embedded ar-control exit-ar="exitARElId: #exit-scene">
+            <a-scene 
+                webxr="optionalFeatures: hit-test,dom-overlay,dom-overlay-for-handheld-ar,local-floor; overlayElement: #info-overlay;" 
+                vr-mode-ui="enterAREnabled: true; enterVREnabled: false;" 
+                renderer="colorManagement: true; physicallyCorrectLights: true; alpha: true; antialias: true;" 
+                ar-control 
+                exit-ar="exitARElId: #exit-scene"
+                device-orientation-permission-ui="enabled: false">
+                
                 <a-assets>
-                    <img id="sight" :src="require('../assets/img/sight.png')">
+                    <img id="sight" :src="sightImg">
                 </a-assets>
 
-                <a-camera></a-camera>
+                <a-camera position="0 0 0" look-controls="enabled: false" wasd-controls="enabled: false"></a-camera>
 
                 <!-- reticle -->
-                <a-entity id="reticle" scale="0.5 0.5 0.5">
-                    <a-plane src="#sight" position="0 0 0" height="0.1" width="0.1" rotation="-90 0 45" transparent="true" metalness="0" roughness="1" opacity="0.8"></a-plane>
+                <a-entity id="reticle" visible="false">
+                    <a-plane src="#sight" position="0 0 0" height="0.2" width="0.2" rotation="-90 0 0" material="transparent: true; opacity: 1; shader: flat" shadow="receive: false"></a-plane>
                 </a-entity>
             </a-scene>
         </div>
-        <!-- hide enter VR button -->
-        <div id="enterVRButton"></div>
     </div>
 </template>
 
-<script>
-// aframe 2020-05-06 release
-import aframe from "../assets/aframe-master0506.min.js"
+<script setup>
+import { ref, onMounted, getCurrentInstance } from 'vue'
+import { useRouter } from 'vue-router'
+import Header from "@/components/Header.vue"
+import sightImg from '../assets/img/sight.png'
 
-import Header from "@/components/Header.vue";
+const router = useRouter()
+const { proxy } = getCurrentInstance()
 
-export default {
-    name: 'Measurement',
+const scene = ref(null)
+const sceneEl = ref(null)
+const camera = ref(null)
+const renderer = ref(null)
+const controller = ref(null)
+const reticle = ref(null)
+const hitTestSource = ref(null)
+const hitTestSourceRequested = ref(false)
+const pointList = ref([])
+const line = ref(null)
 
-    data(){
-        return{
-            scene: null, // three.js scene object
-            sceneEl: null, // aframe scene element
-            camera: null, // three.js camera object
-            renderer: null, // aframe scene renderer
-            controller: null, // renderer controller
-            reticle: null, // three.js reticle object
-            hitTestSource: null,
-            hitTestSourceRequested: false,
-            pointList: [], // store two select points
-            line: null, // current line
+const loading = ref(false)
+const message = ref("Detecting plane...")
+const hasPlain = ref(false)
+const arSupported = ref(false)
+const isInAR = ref(false)
 
-            // UI related
-            loading: false,
-            message: "Detecting plane...",
-            hasPlain: false,
-            
-            // size information
-            m: {
-                length: 0,
-                width: 0,
-                height: 0
-            },
-            sizeLength: 0
+const m = ref({
+    length: 0,
+    width: 0,
+    height: 0
+})
+const sizeLength = ref(0)
+
+const checkARSupport = async () => {
+    if (navigator.xr) {
+        try {
+            const supported = await navigator.xr.isSessionSupported('immersive-ar')
+            arSupported.value = supported
+            console.log('WebXR AR supported:', supported)
+        } catch (err) {
+            console.error('Error checking AR support:', err)
+            arSupported.value = false
         }
-    },
+    } else {
+        console.log('WebXR not available')
+        arSupported.value = false
+    }
+}
 
-    components: {
-        Header,
-	},
+const enterAR = async () => {
+    const sceneEl = document.querySelector('a-scene')
+    if (!sceneEl) {
+        console.error('Scene element not found')
+        return
+    }
 
-    mounted(){
-        this.$$global.adjustHeight();
-        this.ARControl();
-        this.exitARControl();
-    },
+    // Wait for scene to be ready
+    if (!sceneEl.hasLoaded) {
+        await new Promise(resolve => {
+            sceneEl.addEventListener('loaded', resolve, { once: true })
+        })
+    }
 
-    methods:{
-        ARControl(){
-            let _this = this; // get Vue's this
-            AFRAME.registerComponent('ar-control', {
-                init: function () {
-                    // get renender from aframe scene
-                    _this.renderer = this.el.sceneEl.renderer;
-                    _this.renderer.xr.enabled = true;
+    try {
+        console.log('Attempting to enter AR...')
+        isInAR.value = true
+        
+        // Use A-Frame's built-in enterVR/enterAR method
+        if (sceneEl.enterAR) {
+            await sceneEl.enterAR()
+        } else if (sceneEl.enterVR) {
+            await sceneEl.enterVR()
+        } else {
+            console.error('No AR/VR methods available on scene')
+        }
+    } catch (err) {
+        console.error('Error entering AR:', err)
+        isInAR.value = false
+        alert('Failed to enter AR mode: ' + err.message)
+    }
+}
 
-                    // get controller and add listerer
-                    _this.controller = _this.renderer.xr.getController(0);
-                    _this.controller.addEventListener('select', _this.onSelect);
+const ARControl = () => {
+    AFRAME.registerComponent('ar-control', {
+        init: function () {
+            const sceneElComponent = this.el
+            
+            // Wait for scene to be ready
+            sceneElComponent.addEventListener('loaded', () => {
+                console.log('Scene loaded')
+                renderer.value = sceneElComponent.sceneEl.renderer
+                renderer.value.xr.enabled = true
 
-                    // get scene
-                    let scene = document.querySelector("a-scene");
-                    let sceneEl = scene.object3D;
-                    _this.scene = sceneEl;
-                    _this.sceneEl = this.el;
+                // Listen for AR session start
+                renderer.value.xr.addEventListener('sessionstart', () => {
+                    console.log('AR session started')
+                    isInAR.value = true
+                    message.value = "AR started, detecting surfaces..."
+                })
 
-                    // get three.js camera object
-                    _this.camera = document.querySelector("a-camera").object3D.children[0];
+                renderer.value.xr.addEventListener('sessionend', () => {
+                    console.log('AR session ended')
+                    isInAR.value = false
+                    hitTestSourceRequested.value = false
+                    hitTestSource.value = null
+                })
 
-                    // get reticle & add reticle to the scene
-                    _this.reticle = document.querySelector("#reticle").object3D;
-                    _this.reticle.visible = false // hide reticle until find plane
-                    _this.reticle.matrixAutoUpdate = false; // prevent auto movement
-                    sceneEl.add(_this.reticle);
-                },
-                tick: function(){
-                    // render every frame
-                    _this.render();
-                }
+                controller.value = renderer.value.xr.getController(0)
+                controller.value.addEventListener('select', onSelect)
+
+                // Also add screen tap handler for mobile
+                const sceneObj = document.querySelector("a-scene")
+                sceneObj.addEventListener('click', (e) => {
+                    if (isInAR.value && reticle.value && reticle.value.visible) {
+                        onSelect()
+                    }
+                })
+
+                let sceneElObj = sceneObj.object3D
+                scene.value = sceneElObj
+                sceneEl.value = sceneElComponent
+
+                camera.value = document.querySelector("a-camera").object3D.children[0]
+
+                const reticleEl = document.querySelector("#reticle")
+                reticle.value = reticleEl.object3D
+                reticle.value.visible = false
+                reticle.value.matrixAutoUpdate = false
+                
+                console.log('AR scene initialized successfully', {
+                    scene: !!scene.value,
+                    camera: !!camera.value,
+                    reticle: !!reticle.value,
+                    renderer: !!renderer.value
+                })
             })
         },
-
-        exitARControl(){
-            let _this = this; // get Vue's this
-            AFRAME.registerComponent('exit-ar', {
-                schema: {
-                    exitARElId: {type: 'selector'}
-                },
-                init: function () {
-                    // add exit AR button listener
-                    this.data.exitARElId.addEventListener('click', function(){
-                        _this.renderer.xr.getSession().end();
-                    });
-                }
-            });
-        },
-
-        storeSize(cm){
-            if(this.sizeLength==0){
-                this.m.length=cm;
-            }else if(this.sizeLength==1){
-                this.m.width=cm;
-            }else if(this.sizeLength==2){
-                this.m.height=cm;
-            }else if(this.sizeLength>=3){
-                this.sizeLength=0;
-                this.m.length=cm;
-                this.m.width=0;
-                this.m.height=0;
+        tick: function(){
+            if (isInAR.value) {
+                render()
             }
-            this.sizeLength++;
-        },
-
-        saveHistory(){
-            let date = new Date();
-            this.$$history.store({
-                "type": "Measurement",
-                "date": parseInt(parseInt(date.getMonth())+1)+"/"+date.getDate()+" "+date.getHours()+":"+date.getMinutes(),
-                "data": {
-                    "0": {
-                        "position": [0,0,0],
-                        "size": [this.m.length, this.m.width, this.m.height]
-                    }
-                }
-            });
-
-            this.loading=true;
-
-            this.$router.push({ name: "BuildScene" ,query:{ 
-				length: this.m.length,
-				width: this.m.width,
-				height: this.m.height
-			}});
-        },
-
-        // learned from three.js doc https://threejs.org/docs/#manual/en/introduction/How-to-update-things
-        updateLine(matrix){
-            // get reticle position
-            let reticlePos = this.line.geometry.attributes.position.array;
-            // update line position
-            for(let i=3;i<6;i++){
-                reticlePos[i] = matrix.elements[i+9]
-            }
-            // update
-            this.line.geometry.attributes.position.needsUpdate = true;
-            // recompute bounding volumes
-            this.line.geometry.computeBoundingSphere();
-        },
-
-        onSelect() {
-            if (this.reticle.visible) {
-                // get point vector
-                let pVector = new THREE.Vector3();
-                pVector.setFromMatrixPosition(this.reticle.matrix);
-
-                // store point
-                this.pointList.push(pVector);
-
-                if (this.pointList.length == 2) {
-                    // calculate distance
-                    let preDistance = this.pointList[0].distanceTo(this.pointList[1]);
-                    let distance = preDistance * 100;
-                    distance = distance.toFixed(1);
-                    this.storeSize(distance);
-                    
-                    this.pointList = [];
-                    this.line = null;
-                } else {
-                    // draw new line (at this time the line is just a point)
-                    let material = new THREE.LineBasicMaterial({ linewidth: 4, color: 0x5dbff2 });
-                    let geometry = new THREE.BufferGeometry().setFromPoints([this.pointList[0], this.pointList[0]]);
-                    this.line = new THREE.Line(geometry, material);
-
-                    // remove old lines
-                    if(this.scene.children.length > 7){
-                        this.scene.children.pop();
-                        this.scene.children.pop();
-                        this.scene.children.pop();
-                    }
-                    // add line
-                    this.scene.add(this.line);
-                }
-            }
-        },
-
-        render() {
-            let _this = this;
-            let frame = this.sceneEl.frame;
-            // get frame to make sure enter AR mode
-            if (frame) { // if not enter AR mode, frame == unidefined
-                let referenceSpace = this.renderer.xr.getReferenceSpace();
-                let session = this.renderer.xr.getSession();
-
-                // learned from https://web.dev/vr-comes-to-the-web/
-                // learned from https://developer.mozilla.org/en-US/docs/Web/API/XRSession
-                // learned from https://developer.mozilla.org/en-US/docs/Web/API/XRReferenceSpaceType
-
-                if (this.hitTestSourceRequested === false) {
-                    session.requestReferenceSpace('viewer').then(function (referenceSpace) {
-                        session.requestHitTestSource({ space: referenceSpace }).then(function (source) {
-                            _this.hitTestSource = source;
-                        });
-                    });
-                    session.addEventListener('end', function () {
-                        _this.hitTestSourceRequested = false;
-                        _this.hitTestSource = null;
-                    });
-                    this.hitTestSourceRequested = true;
-                }
-
-                if (this.hitTestSource) {
-                    let hitTestResults = frame.getHitTestResults(this.hitTestSource);
-
-                    if (hitTestResults.length) { // plane detected
-                        let hit = hitTestResults[0];
-                        this.reticle.visible = true;
-                        this.reticle.matrix.fromArray(hit.getPose(referenceSpace).transform.matrix);
-                        this.message = "Plane detected!"
-                        this.hasPlain = true;
-                    } else {
-                        // No plane detected
-                        this.message = "Detecting plane..."
-                        this.hasPlain = false;
-                        this.reticle.visible = false;
-                    }
-
-                    if (this.line) {
-                        // update this line in real time
-                        this.updateLine(this.reticle.matrix);
-                    }
-                }
-
-            }
-            this.renderer.render(this.scene, this.camera);
-        },
-    },
+        }
+    })
 }
+
+const exitARControl = () => {
+
+    AFRAME.registerComponent('exit-ar', {
+        schema: {
+            exitARElId: {type: 'selector'}
+        },
+        init: function () {
+            this.data.exitARElId.addEventListener('click', function(){
+                renderer.value.xr.getSession().end()
+            })
+        }
+    })
+}
+
+const storeSize = (cm) => {
+    if(sizeLength.value == 0){
+        m.value.length = cm
+    }else if(sizeLength.value == 1){
+        m.value.width = cm
+    }else if(sizeLength.value == 2){
+        m.value.height = cm
+    }else if(sizeLength.value >= 3){
+        sizeLength.value = 0
+        m.value.length = cm
+        m.value.width = 0
+        m.value.height = 0
+    }
+    sizeLength.value++
+}
+
+const saveHistory = () => {
+
+    let date = new Date()
+    proxy.$$history.store({
+        "type": "Measurement",
+        "date": parseInt(parseInt(date.getMonth())+1)+"/"+date.getDate()+" "+date.getHours()+":"+date.getMinutes(),
+        "data": {
+            "0": {
+                "position": [0,0,0],
+                "size": [m.value.length, m.value.width, m.value.height]
+            }
+        }
+    })
+
+    loading.value = true
+
+    router.push({ 
+        name: "BuildScene",
+        query: { 
+            length: m.value.length,
+            width: m.value.width,
+            height: m.value.height
+        }
+    })
+}
+
+const updateLine = (matrix) => {
+    let reticlePos = line.value.geometry.attributes.position.array
+    for(let i=3; i<6; i++){
+        reticlePos[i] = matrix.elements[i+9]
+    }
+    line.value.geometry.attributes.position.needsUpdate = true
+    line.value.geometry.computeBoundingSphere()
+}
+
+const onSelect = () => {
+    console.log('Select triggered, reticle visible:', reticle.value?.visible)
+    
+    if (!reticle.value || !reticle.value.visible) {
+        console.log('Reticle not visible, ignoring tap')
+        return
+    }
+
+    let pVector = new THREE.Vector3()
+    pVector.setFromMatrixPosition(reticle.value.matrix)
+    
+    console.log('Point added:', pVector)
+    pointList.value.push(pVector)
+
+    if (pointList.value.length == 2) {
+        let preDistance = pointList.value[0].distanceTo(pointList.value[1])
+        let distance = preDistance * 100
+        distance = distance.toFixed(1)
+        
+        console.log('Distance measured:', distance, 'cm')
+        storeSize(distance)
+        message.value = `Measured: ${distance}cm`
+        
+        pointList.value = []
+        
+        if (line.value && scene.value) {
+            scene.value.remove(line.value)
+        }
+        line.value = null
+    } else {
+        console.log('First point set, tap again to measure')
+        message.value = "Tap again to complete measurement"
+        
+        let material = new THREE.LineBasicMaterial({ linewidth: 4, color: 0x5dbff2 })
+        let geometry = new THREE.BufferGeometry().setFromPoints([pointList.value[0], pointList.value[0]])
+        line.value = new THREE.Line(geometry, material)
+
+        // Remove old lines if too many
+        if(scene.value.children.length > 7){
+            scene.value.children.pop()
+            scene.value.children.pop()
+            scene.value.children.pop()
+        }
+        scene.value.add(line.value)
+    }
+}
+
+const render = () => {
+    if (!sceneEl.value || !sceneEl.value.frame) {
+        return
+    }
+    
+    let frame = sceneEl.value.frame
+    let session = renderer.value.xr.getSession()
+    
+    if (!session) {
+        return
+    }
+
+    if (hitTestSourceRequested.value === false) {
+        session.requestReferenceSpace('viewer').then(function (refSpace) {
+            session.requestHitTestSource({ space: refSpace }).then(function (source) {
+                hitTestSource.value = source
+                console.log('Hit test source created successfully')
+            }).catch((err) => {
+                console.error('Hit test source error:', err)
+                message.value = "Hit test not supported"
+            })
+        }).catch((err) => {
+            console.error('Reference space error:', err)
+            message.value = "AR initialization error"
+        })
+        
+        session.addEventListener('end', function () {
+            hitTestSourceRequested.value = false
+            hitTestSource.value = null
+        })
+        
+        hitTestSourceRequested.value = true
+    }
+
+    if (hitTestSource.value) {
+        let referenceSpace = renderer.value.xr.getReferenceSpace()
+        let hitTestResults = frame.getHitTestResults(hitTestSource.value)
+
+        if (hitTestResults.length) {
+            let hit = hitTestResults[0]
+            let pose = hit.getPose(referenceSpace)
+            
+            if (pose) {
+                if (!reticle.value.visible) {
+                    console.log('Showing reticle')
+                }
+                reticle.value.visible = true
+                reticle.value.matrix.fromArray(pose.transform.matrix)
+                reticle.value.matrixWorldNeedsUpdate = true
+                
+                // Update reticle element visibility
+                const reticleEl = document.querySelector("#reticle")
+                if (reticleEl) {
+                    reticleEl.setAttribute('visible', 'true')
+                }
+                
+                message.value = "Plane detected! Tap to measure"
+                hasPlain.value = true
+                
+                if (line.value) {
+                    updateLine(reticle.value.matrix)
+                }
+            }
+        } else {
+            message.value = "Move your device to find surfaces"
+            hasPlain.value = false
+            reticle.value.visible = false
+            
+            const reticleEl = document.querySelector("#reticle")
+            if (reticleEl) {
+                reticleEl.setAttribute('visible', 'false')
+            }
+        }
+    } else if (hitTestSourceRequested.value) {
+        message.value = "Initializing AR..."
+    }
+}
+
+onMounted(() => {
+    proxy.$$global.adjustHeight()
+    checkARSupport()
+    ARControl()
+    exitARControl()
+})
 </script>
 
 <style scoped>
 a-scene {
-    height: 85vh;
+    height: 100vh;
     width: 100%;
+    position: fixed;
+    top: 0;
+    left: 0;
+    z-index: 1;
+}
+
+.content {
+    position: relative;
+    z-index: 10;
 }
 
 #info-overlay{
     display: none;
+    pointer-events: none;
 }
 
 #info-overlay:xr-overlay{
     display: block;
     z-index: 9999;
+    pointer-events: auto;
 }
 
 #info-card{
     width: 50%;
     transform: rotate(90deg);
-    opacity: 0.7;
+    opacity: 0.9;
+    pointer-events: auto;
 }
 
 #exit-scene{
     bottom: 0;
     right: 0;
     transform: rotate(90deg);
-    opacity: 0.7;
+    opacity: 0.9;
+    pointer-events: auto;
 }
 
 .plain-message{
     transform: rotate(90deg);
-    opacity: 0.7;
+    opacity: 0.9;
+}
+
+/* Ensure A-Frame VR/AR button is visible */
+.a-enter-vr-button,
+.a-enter-ar-button {
+    display: block !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+    z-index: 99999 !important;
+    position: fixed !important;
+    bottom: 20px !important;
+    right: 20px !important;
+}
+
+.start-ar-btn {
+    box-shadow: 0 4px 6px rgba(0,0,0,0.3);
+    padding: 15px 30px;
+    font-size: 18px;
+    font-weight: bold;
 }
 </style>

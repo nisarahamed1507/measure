@@ -1,27 +1,34 @@
 <template>
-    <b-navbar toggleable="lg" type="dark" variant="dark">
-        <div>
-            <b-navbar-brand href="#"><router-link to="/" class="text-white">Sizer</router-link></b-navbar-brand>
-            <b-navbar-brand href="#"><small>| {{$attrs.navTitle}}</small></b-navbar-brand>
+    <nav class="navbar navbar-expand-lg navbar-dark bg-dark">
+        <div class="container-fluid">
+            <router-link to="/" class="navbar-brand text-white">Sizer</router-link>
+            <span class="navbar-brand"><small>| {{ navTitle }}</small></span>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav" aria-controls="navbarNav" aria-expanded="false" aria-label="Toggle navigation">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav">
+                    <li class="nav-item">
+                        <router-link to="/modelling" class="nav-link text-center text-white">Modelling</router-link>
+                    </li>
+                    <li class="nav-item">
+                        <router-link to="/measurement" class="nav-link text-center text-white">Measurement</router-link>
+                    </li>
+                    <li class="nav-item">
+                        <router-link to="/angle" class="nav-link text-center text-white">Angle</router-link>
+                    </li>
+                </ul>
+            </div>
         </div>
-        <b-navbar-toggle target="nav-collapse"></b-navbar-toggle>
-        <b-collapse id="nav-collapse" is-nav>
-            <b-navbar-nav>
-                <b-nav-item href="#" class="text-center text-white"><router-link to="/modelling">Modelling</router-link></b-nav-item>
-                <b-nav-item href="#" class="text-center text-white"><router-link to="/measurement">Measurement</router-link></b-nav-item>
-                <b-nav-item href="#" class="text-center text-white"><router-link to="/angle">Angle</router-link></b-nav-item>
-            </b-navbar-nav>
-
-            <b-navbar-nav class="ml-auto"></b-navbar-nav>
-        </b-collapse>
-    </b-navbar>
+    </nav>
 </template>
 
-<script>
-export default {
-    props: {
-        navTitle: {
-            type: String
-        }
+<script setup>
+defineProps({
+    navTitle: {
+        type: String,
+        required: false,
+        default: ''
     }
-}
+})
+</script>

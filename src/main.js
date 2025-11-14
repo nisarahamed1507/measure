@@ -1,22 +1,18 @@
-import Vue from 'vue'
+import { createApp } from 'vue'
 import App from './App.vue'
 import router from './router'
 
-import { BootstrapVue, IconsPlugin } from 'bootstrap-vue'
-import 'bootstrap/dist/css/bootstrap.css'
-import 'bootstrap-vue/dist/bootstrap-vue.css'
+import 'bootstrap/dist/css/bootstrap.min.css'
+import 'bootstrap/dist/js/bootstrap.bundle.min.js'
 
-import history from "../src/history.js"
-import global from "../src/global.js"
+import history from "./history.js"
+import global from "./global.js"
 
-Vue.config.productionTip = false
+const app = createApp(App)
 
-Vue.use(BootstrapVue)
-Vue.use(IconsPlugin)
-Vue.prototype.$$history = history
-Vue.prototype.$$global = global
+// Make global properties available
+app.config.globalProperties.$$history = history
+app.config.globalProperties.$$global = global
 
-new Vue({
-  router,
-  render: h => h(App)
-}).$mount('#app')
+app.use(router)
+app.mount('#app')
