@@ -1,6 +1,6 @@
 <template>
     <div class="position-relative cos-bg-dark">
-        <header><Header :navTitle="'Measurement'"></Header></header>
+        <header><Header :navTitle="'Measure'"></Header></header>
         <div class="content">
             <!-- Manual AR Button as fallback -->
             <button 
@@ -17,20 +17,20 @@
 
             <div class="p-4 position-absolute cos-color-light">
                 <h5 class="text-start">Before Starting</h5>
-                <p class="text-start">1. Click the AR button at the bottom of the page</p>
-                <p class="text-start">2. Waiting until there is a reticle on screen</p>
-                <p class="text-start">3. Tap on the screen to start / stop measurement</p>
-                <p class="text-start">4. The size will appears in the upper left corner of the screen, in the order of length, width, and height</p>
+                <p class="text-start">1. Click the AR button to enter AR mode</p>
+                <p class="text-start">2. Wait until the crosshair appears on screen</p>
+                <p class="text-start">3. Tap on the screen to set measurement points</p>
+                <p class="text-start">4. First measurement = Length, Second = Width</p>
                 <hr/>
-                <p class="text-start cos-color-danger">This function is under the support of <strong>Google Play Services for AR</strong>, you may need to install first.</p>
-                <p class="text-start cos-color-danger">If there is no AR button downside, your phone may not support this function.</p>
+                <p class="text-start cos-color-danger">This function requires <strong>Google Play Services for AR</strong>.</p>
+                <p class="text-start cos-color-danger">Use Chrome on Android with ARCore installed.</p>
             </div>
 
             <!-- overlay infomation and button -->
             <div id="info-overlay">
                 <ul id="info-card" class="list-group float-end me-5">
                     <li class="list-group-item d-flex justify-content-between align-items-center">
-                        <strong>Sizer Measurement</strong>
+                        <strong>Measure</strong>
                     </li>
 
                     <li class="list-group-item d-flex justify-content-between align-items-center">
@@ -39,10 +39,6 @@
 
                     <li class="list-group-item d-flex justify-content-between align-items-center">
                         width<span class="badge bg-primary rounded-pill">{{m.width}}cm</span>
-                    </li>
-
-                    <li class="list-group-item d-flex justify-content-between align-items-center">
-                        height<span class="badge bg-primary rounded-pill">{{m.height}}cm</span>
                     </li>
 
                     <li class="list-group-item d-flex align-items-center">
@@ -56,12 +52,12 @@
 
                 </ul>
 
-                <div class="plain-message position-absolute my-5 py-5 text-light text-start d-flex flex-row">
-                    <div v-if="!hasPlain" class="spinner-border spinner-border-sm text-light me-3 mb-1" role="status">
+                <div class="plain-message position-absolute text-light text-start d-flex flex-row" style="right: 10px; top: 10px;">
+                    <div v-if="!hasPlain" class="spinner-border spinner-border-sm text-light me-2" role="status">
                         <span class="visually-hidden">Loading...</span>
                     </div>
-                    <svg v-show="hasPlain" class="me-1 mt-1" t="1606139382881" viewBox="0 0 1024 1024" version="1.1" xmlns="http://www.w3.org/2000/svg" p-id="3017" width="16" height="16"><path d="M502.690909 502.690909m-502.690909 0a502.690909 502.690909 0 1 0 1005.381818 0 502.690909 502.690909 0 1 0-1005.381818 0Z" fill="#65CB7A" p-id="3018"></path><path d="M837.818182 279.272727c-27.927273-27.927273-68.266667-27.927273-96.19394 0L406.49697 617.50303l-142.739394-145.842424c-27.927273-24.824242-71.369697-24.824242-96.19394 3.10303-24.824242 24.824242-24.824242 68.266667 0 93.090909l189.284849 192.387879c27.927273 27.927273 68.266667 27.927273 96.193939 0L837.818182 375.466667c24.824242-24.824242 24.824242-68.266667 0-96.19394z" fill="#FFFFFF" p-id="3019"></path></svg>
-                    {{message}}
+                    <svg v-show="hasPlain && showSuccessIcon" class="me-2" t="1606139382881" viewBox="0 0 1024 1024" version="1.1" xmlns="http://www.w3.org/2000/svg" p-id="3017" width="16" height="16"><path d="M502.690909 502.690909m-502.690909 0a502.690909 502.690909 0 1 0 1005.381818 0 502.690909 502.690909 0 1 0-1005.381818 0Z" fill="#65CB7A" p-id="3018"></path><path d="M837.818182 279.272727c-27.927273-27.927273-68.266667-27.927273-96.19394 0L406.49697 617.50303l-142.739394-145.842424c-27.927273-24.824242-71.369697-24.824242-96.19394 3.10303-24.824242 24.824242-24.824242 68.266667 0 93.090909l189.284849 192.387879c27.927273 27.927273 68.266667 27.927273 96.193939 0L837.818182 375.466667c24.824242-24.824242 24.824242-68.266667 0-96.19394z" fill="#FFFFFF" p-id="3019"></path></svg>
+                    <span v-if="statusMessage">{{statusMessage}}</span>
                 </div>
 
                 <button class="btn btn-danger position-absolute my-4 mx-2 px-3 py-2" id="exit-scene">Exit</button>
@@ -116,11 +112,12 @@ const message = ref("Detecting plane...")
 const hasPlain = ref(false)
 const arSupported = ref(false)
 const isInAR = ref(false)
+const showSuccessIcon = ref(false)
+const statusMessage = ref('')
 
 const m = ref({
     length: 0,
-    width: 0,
-    height: 0
+    width: 0
 })
 const sizeLength = ref(0)
 
@@ -251,19 +248,27 @@ const exitARControl = () => {
 }
 
 const storeSize = (cm) => {
+    console.log('Storing size:', cm, 'at position:', sizeLength.value)
+    
+    // Round to 1 decimal place for display but keep precision
+    const roundedCm = Math.round(cm * 10) / 10
+    
     if(sizeLength.value == 0){
-        m.value.length = cm
+        m.value.length = roundedCm
+        console.log('Length set to:', m.value.length)
     }else if(sizeLength.value == 1){
-        m.value.width = cm
-    }else if(sizeLength.value == 2){
-        m.value.height = cm
-    }else if(sizeLength.value >= 3){
+        m.value.width = roundedCm
+        console.log('Width set to:', m.value.width)
+    }else if(sizeLength.value >= 2){
         sizeLength.value = 0
-        m.value.length = cm
+        m.value.length = roundedCm
         m.value.width = 0
-        m.value.height = 0
+        console.log('Reset - Length set to:', m.value.length)
     }
     sizeLength.value++
+    
+    // Force Vue reactivity update
+    m.value = { ...m.value }
 }
 
 const saveHistory = () => {
@@ -275,7 +280,7 @@ const saveHistory = () => {
         "data": {
             "0": {
                 "position": [0,0,0],
-                "size": [m.value.length, m.value.width, m.value.height]
+                "size": [m.value.length, m.value.width]
             }
         }
     })
@@ -283,12 +288,7 @@ const saveHistory = () => {
     loading.value = true
 
     router.push({ 
-        name: "BuildScene",
-        query: { 
-            length: m.value.length,
-            width: m.value.width,
-            height: m.value.height
-        }
+        name: "Home"
     })
 }
 
@@ -306,6 +306,11 @@ const onSelect = () => {
     
     if (!reticle.value || !reticle.value.visible) {
         console.log('Reticle not visible, ignoring tap')
+        statusMessage.value = "Point at a surface first"
+        showSuccessIcon.value = false
+        setTimeout(() => {
+            statusMessage.value = ''
+        }, 2000)
         return
     }
 
@@ -317,12 +322,22 @@ const onSelect = () => {
 
     if (pointList.value.length == 2) {
         let preDistance = pointList.value[0].distanceTo(pointList.value[1])
-        let distance = preDistance * 100
-        distance = distance.toFixed(1)
+        // Improve accuracy by using more decimal places internally
+        let distance = (preDistance * 100).toFixed(2)
         
         console.log('Distance measured:', distance, 'cm')
-        storeSize(distance)
-        message.value = `Measured: ${distance}cm`
+        storeSize(parseFloat(distance))
+        
+        // Update message based on what was measured
+        const measurements = ['Length', 'Width']
+        const measureIndex = (sizeLength.value - 1) % 2
+        statusMessage.value = `${measurements[measureIndex]}: ${distance}cm ✓`
+        showSuccessIcon.value = true
+        
+        // Clear message after 3 seconds
+        setTimeout(() => {
+            statusMessage.value = ''
+        }, 3000)
         
         pointList.value = []
         
@@ -332,7 +347,8 @@ const onSelect = () => {
         line.value = null
     } else {
         console.log('First point set, tap again to measure')
-        message.value = "Tap again to complete measurement"
+        statusMessage.value = "Tap second point"
+        showSuccessIcon.value = false
         
         let material = new THREE.LineBasicMaterial({ linewidth: 4, color: 0x5dbff2 })
         let geometry = new THREE.BufferGeometry().setFromPoints([pointList.value[0], pointList.value[0]])
@@ -393,6 +409,12 @@ const render = () => {
             if (pose) {
                 if (!reticle.value.visible) {
                     console.log('Showing reticle')
+                    // Show plane detected message only once
+                    statusMessage.value = "Ready to measure"
+                    showSuccessIcon.value = true
+                    setTimeout(() => {
+                        statusMessage.value = ''
+                    }, 2000)
                 }
                 reticle.value.visible = true
                 reticle.value.matrix.fromArray(pose.transform.matrix)
@@ -414,11 +436,16 @@ const render = () => {
         } else {
             message.value = "Move your device to find surfaces"
             hasPlain.value = false
+            showSuccessIcon.value = false
             reticle.value.visible = false
             
             const reticleEl = document.querySelector("#reticle")
             if (reticleEl) {
                 reticleEl.setAttribute('visible', 'false')
+            }
+            
+            if (!statusMessage.value || statusMessage.value === 'Ready to measure') {
+                statusMessage.value = 'Scanning...'
             }
         }
     } else if (hitTestSourceRequested.value) {
@@ -455,7 +482,7 @@ a-scene {
 }
 
 #info-overlay:xr-overlay{
-    display: block;
+    display: block !important;
     z-index: 9999;
     pointer-events: auto;
 }
@@ -463,8 +490,9 @@ a-scene {
 #info-card{
     width: 50%;
     transform: rotate(90deg);
-    opacity: 0.9;
+    opacity: 0.95;
     pointer-events: auto;
+    background: white;
 }
 
 #exit-scene{
@@ -477,7 +505,15 @@ a-scene {
 
 .plain-message{
     transform: rotate(90deg);
-    opacity: 0.9;
+    opacity: 0.95;
+    background: rgba(0, 0, 0, 0.8);
+    padding: 8px 15px;
+    border-radius: 8px;
+    pointer-events: none;
+    font-size: 14px;
+    font-weight: 500;
+    white-space: nowrap;
+    max-width: 300px;
 }
 
 /* Ensure A-Frame VR/AR button is visible */
